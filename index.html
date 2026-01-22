@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PD CLUB Member Management System</title>
+    
+    <!-- Google Fonts: Prompt for Thai Language -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out forwards',
+                        'fade-out': 'fadeOut 0.3s ease-in forwards',
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { transform: 'translateX(100%)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        },
+                        fadeOut: {
+                            '0%': { opacity: '1' },
+                            '100%': { opacity: '0' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Babel for JSX (Standalone) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useCallback, useRef } from 'https://esm.sh/react@18.2.0';
+        import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+        import { 
+            User, Lock, LogOut, Users, UserMinus, Edit, Trash2, Save, X, Search, 
+            Activity, AlertCircle, Phone, Briefcase, Image as ImageIcon, ChevronLeft, 
+            Calendar, ShieldCheck, MapPin, Heart, Star, MessageSquare, Fingerprint, 
+            RefreshCw, KeyRound, UserPlus, CheckCircle2, Info, UserCheck, Sparkles, 
+            Upload, WifiOff, ExternalLink, XCircle, HelpCircle, Bug 
+        } from 'https://esm.sh/lucide-react@0.344.0';
+
+        // --- Configuration ---
+        const SHEET_ID = '18NpUVcKWB-cQWnKUl7kMTFwnIQK05vcgTwhkFsRGxzg';
+        const ACTIVE_SHEET_NAME = 'สมาชิก2'; 
+        const INACTIVE_SHEET_NAME = 'สมาชิคที่ออกจากสังกัดแล้ว'; 
+
+        const ADMIN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwbjJlUVhvmoC3qFZVqCgGJ_gMiwYzbvA0Sd9-QCZy6nZnaybuA8BcTKMPqJ21CnA9b/exec'; 
+        const REGISTER_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwbjJlUVhvmoC3qFZVqCgGJ_gMiwYzbvA0Sd9-QCZy6nZnaybuA8BcTKMPqJ21CnA9b/exec";
+
+        const getCsvUrl = (sheetName) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+        
+        const DELETE_PASSCODE = '2530';
+
+        const PROVINCES = ["กรุงเทพมหานคร", "กระบี่", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร", "ขอนแก่น", "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท", "ชัยภูมิ", "ชุมพร", "เชียงราย", "เชียงใหม่", "ตรัง", "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม", "นครราชสีมา", "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส", "น่าน", "บึงกาฬ", "บุรีรัมย์", "ปทุมธานี", "ประจวบคีรีขันธ์", "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา", "พังงา", "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์", "แพร่", "ภูเก็ต", "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน", "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง", "ระยอง", "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย", "ศรีสะเกษ", "สกลนคร", "สงขลา", "สตูล", "สมุทรปราการ", "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี", "สิงห์บุรี", "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย", "หนองบัวลำภู", "อ่างทอง", "อำนาจเจริญ", "อุดรธานี", "อุตรดิตถ์", "อุทัยธานี", "อุบลราชธานี"];
+
+        const processImageUrl = (url) => {
+          if (!url) return '';
+          const cleanUrl = url.trim();
+          if (cleanUrl.includes('drive.google.com') || cleanUrl.includes('docs.google.com')) {
+            const idMatch = cleanUrl.match(/[-\w]{25,}/);
+            if (idMatch) {
+              return `https://drive.google.com/thumbnail?id=${idMatch[0]}&sz=w1000`;
+            }
+          }
+          return cleanUrl;
+        };
+
+        const parseCSV = (str) => {
+            const arr = [];
+            let quote = false; 
+            let col = 0, row = 0;
+            for (let c = 0; c < str.length; c++) {
+                let cc = str[c], nc = str[c+1];
+                arr[row] = arr[row] || [];
+                arr[row][col] = arr[row][col] || '';
+                if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+                if (cc == '"') { quote = !quote; continue; }
+                if (cc == ',' && !quote) { ++col; continue; }
+                if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+                if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+                if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+                arr[row][col] += cc;
+            }
+            return arr;
+        };
+
+        const Toast = ({ message, type, onClose }) => {
+            useEffect(() => {
+                const timer = setTimeout(() => onClose(), 5000);
+                return () => clearTimeout(timer);
+            }, [onClose]);
+            const bgClass = type === 'success' ? 'bg-green-600' : 'bg-red-600';
+            const icon = type === 'success' ? <CheckCircle2 className="text-white" /> : <XCircle className="text-white" />;
+            return (
+                <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-xl shadow-2xl ${bgClass} text-white animate-slide-in min-w-[300px] max-w-md`}>
+                    <div className="shrink-0">{icon}</div>
+                    <div className="flex-1">
+                        <h4 className="font-bold text-sm uppercase tracking-wider mb-0.5">{type === 'success' ? 'สำเร็จ' : 'แจ้งเตือน'}</h4>
+                        <p className="text-sm font-medium opacity-90">{message}</p>
+                    </div>
+                    <button onClick={onClose} className="shrink-0 hover:bg-white/20 p-1 rounded-full transition"><X size={18} /></button>
+                </div>
+            );
+        };
+
+        const DetailItem = ({ label, value, icon: Icon, fieldName, fullWidth = false, isEditing, isReadOnly, onInputChange }) => (
+          <div className={`${fullWidth ? 'col-span-full' : ''} bg-slate-50 p-4 rounded-2xl border border-slate-100 hover:border-blue-200 transition-colors`}>
+            <div className="flex items-center gap-2 text-slate-400 mb-1">
+              {Icon && <Icon size={14} className="text-blue-500" />}
+              <span className="text-[10px] font-black uppercase tracking-widest">{label}</span>
+            </div>
+            {isEditing && !isReadOnly && fieldName ? (
+              <input className="w-full bg-white border border-blue-200 rounded-lg p-2 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none text-slate-900" value={value || ''} onChange={(e) => onInputChange(fieldName, e.target.value)} />
+            ) : (
+              <p className="text-md font-bold text-slate-800 break-words">{value || '-'}</p>
+            )}
+          </div>
+        );
+
+        const MemberCard = ({ member, onViewDetails, isInactive }) => {
+          const handleImageError = (e) => {
+            e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.nickname || 'PD')}&background=random&size=300`;
+          };
+          return (
+            <div onClick={() => onViewDetails(member)} className="bg-white rounded-3xl shadow-lg overflow-hidden border border-slate-100 group cursor-pointer hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full">
+              <div className={`h-72 bg-slate-100 relative overflow-hidden ${isInactive ? 'grayscale-[0.6]' : ''}`}>
+                {member.imageUrl ? <img src={processImageUrl(member.imageUrl)} alt={member.nickname} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" onError={handleImageError} /> : <div className="w-full h-full flex items-center justify-center text-slate-300"><ImageIcon size={48} className="opacity-10" /></div>}
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur shadow-sm px-3 py-1 rounded-full text-[10px] font-black uppercase text-blue-600">ID: {member.memberId || 'N/A'}</div>
+              </div>
+              <div className="p-6 text-center">
+                <h3 className="text-2xl font-black text-slate-800 mb-2 truncate group-hover:text-blue-600 transition-colors">{member.nickname || 'ไม่ระบุ'}</h3>
+                <div className="flex items-center justify-center gap-2 text-blue-600 bg-blue-50 py-2 px-4 rounded-2xl border border-blue-100"><MapPin size={14} /><span className="text-xs font-black uppercase tracking-widest truncate">{member.province || 'ไม่ระบุจังหวัด'}</span></div>
+              </div>
+            </div>
+          );
+        };
+
+        const LoginPage = ({ onLogin }) => {
+          const [username, setUsername] = useState('');
+          const [password, setPassword] = useState('');
+          const [error, setError] = useState('');
+          const handleSubmit = (e) => {
+            e.preventDefault();
+            if (username === 'admin' && password === '1125') {
+              onLogin({ name: 'Administrator', role: 'Admin' });
+            } else if (username === '23957204' && password === '23957204') {
+              onLogin({ name: 'User 23957204', role: 'Member' });
+            } else {
+              setError('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+            }
+          };
+          return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
+              <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-700">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-8 text-center">
+                  <h1 className="text-4xl font-black text-white mb-2 tracking-tighter">PD CLUB</h1>
+                  <p className="text-blue-100 opacity-80 uppercase text-xs tracking-widest font-bold">Member Management System</p>
+                </div>
+                <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-2">ไอดีผู้ใช้งาน</label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-3 text-slate-400" size={20} />
+                      <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} className="w-full pl-10 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" placeholder="Username" required />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 text-sm font-bold mb-2">รหัสผ่าน</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 text-slate-400" size={20} />
+                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full pl-10 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" placeholder="Password" required />
+                    </div>
+                  </div>
+                  {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm flex items-center gap-2 border border-red-100"><AlertCircle size={16} />{error}</div>}
+                  <button type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition-all shadow-lg active:scale-[0.98]">เข้าสู่ระบบ</button>
+                </form>
+              </div>
+            </div>
+          );
+        };
+
+        const RegistrationView = ({ showToast }) => {
+          const [formData, setFormData] = useState({
+            memberId: 'PD2025111', nickname: '', idLitmatch: '', nameLitmatch: '', idLine: '', phoneNumber: '',
+            dobDay: '', dobMonth: '', dobYear: '', age: '-', gender: '', status: '', province: '',
+            preference: '', pdPrefix: '', talent: '', reason: ''
+          });
+          const [file, setFile] = useState(null);
+          const [previewUrl, setPreviewUrl] = useState(null);
+          const [isSubmitting, setIsSubmitting] = useState(false);
+
+          useEffect(() => {
+            const lastId = localStorage.getItem('lastPDMemberID');
+            const nextId = !lastId ? 2025111 : parseInt(lastId.replace('PD', '')) + 1;
+            setFormData(prev => ({ ...prev, memberId: "PD" + nextId }));
+          }, []);
+
+          useEffect(() => {
+            const { dobDay, dobMonth, dobYear } = formData;
+            if (dobDay && dobMonth && dobYear) {
+              const today = new Date();
+              const birthYearAD = parseInt(dobYear) - 543;
+              const birthDate = new Date(birthYearAD, parseInt(dobMonth) - 1, parseInt(dobDay));
+              let age = today.getFullYear() - birthDate.getFullYear();
+              const mDiff = today.getMonth() - birthDate.getMonth();
+              if (mDiff < 0 || (mDiff === 0 && today.getDate() < birthDate.getDate())) { age--; }
+              setFormData(prev => ({ ...prev, age: age }));
+            }
+          }, [formData.dobDay, formData.dobMonth, formData.dobYear]);
+
+          const handleChange = (e) => {
+            const { name, value } = e.target;
+            setFormData(prev => ({ ...prev, [name]: value }));
+          };
+
+          const handleFileChange = (e) => {
+            const selectedFile = e.target.files[0];
+            if (selectedFile) {
+              if (selectedFile.size > 2 * 1024 * 1024) {
+                showToast('ไฟล์ขนาดใหญ่เกินไป (ต้องไม่เกิน 2MB)', 'error');
+                return;
+              }
+              setFile(selectedFile);
+              const reader = new FileReader();
+              reader.onload = (ev) => setPreviewUrl(ev.target.result);
+              reader.readAsDataURL(selectedFile);
+            }
+          };
+
+          const readFileAsDataURL = (file) => {
+            return new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = error => reject(error);
+              reader.readAsDataURL(file);
+            });
+          };
+
+          const handleSubmit = async (e) => {
+            e.preventDefault();
+            if (!file) { showToast('กรุณาแนบรูปภาพ', 'error'); return; }
+            setIsSubmitting(true);
+            try {
+              const base64Image = await readFileAsDataURL(file);
+              const payload = {
+                ...formData,
+                imageFile: base64Image,
+                dob: `${formData.dobDay}/${formData.dobMonth}/${formData.dobYear}`,
+                targetSheets: `${ACTIVE_SHEET_NAME},สมาชิก2,General`
+              };
+              await fetch(REGISTER_SCRIPT_URL, {
+                method: "POST", mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+              });
+              localStorage.setItem('lastPDMemberID', formData.memberId);
+              showToast('สมัครสมาชิกสำเร็จ! ข้อมูลถูกส่งเรียบร้อยแล้ว', 'success');
+              setFormData(prev => ({
+                ...prev, nickname: '', idLitmatch: '', nameLitmatch: '', idLine: '', phoneNumber: '',
+                dobDay: '', dobMonth: '', dobYear: '', age: '-', gender: '', status: '', province: '',
+                preference: '', pdPrefix: '', talent: '', reason: '',
+                memberId: "PD" + (parseInt(prev.memberId.replace('PD', '')) + 1)
+              }));
+              setFile(null); setPreviewUrl(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (error) {
+              console.error(error); showToast('เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่', 'error');
+            } finally { setIsSubmitting(false); }
+          };
+          
+          const days = Array.from({length: 31}, (_, i) => i + 1);
+          const years = Array.from({length: 100}, (_, i) => (new Date().getFullYear() + 543) - i);
+          const months = [{v:1, l:'มกราคม'}, {v:2, l:'กุมภาพันธ์'}, {v:3, l:'มีนาคม'}, {v:4, l:'เมษายน'}, {v:5, l:'พฤษภาคม'}, {v:6, l:'มิถุนายน'}, {v:7, l:'กรกฎาคม'}, {v:8, l:'สิงหาคม'}, {v:9, l:'กันยายน'}, {v:10, l:'ตุลาคม'}, {v:11, l:'พฤศจิกายน'}, {v:12, l:'ธันวาคม'}];
+
+          return (
+             <div className="min-h-full w-full bg-[#111827] text-gray-200 p-4 md:p-8 relative overflow-y-auto">
+              <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(at_0%_0%,rgba(255,0,24,0.15)_0px,transparent_50%),radial-gradient(at_100%_0%,rgba(134,0,125,0.15)_0px,transparent_50%),radial-gradient(at_100%_100%,rgba(0,0,249,0.15)_0px,transparent_50%),radial-gradient(at_0%_100%,rgba(0,128,24,0.15)_0px,transparent_50%)] fixed" />
+              </div>
+              <div className="max-w-4xl mx-auto relative z-10 animate-in fade-in slide-in-from-bottom-4">
+                <div className="mb-8 p-[2px] rounded-xl bg-gradient-to-r from-[#FF0018] via-[#FFFF41] to-[#86007D]">
+                   <div className="bg-gray-900 rounded-lg overflow-hidden h-48 md:h-64 relative">
+                     <img src="https://lh3.googleusercontent.com/d/1hjr-TkPN2bhdvWiiLCvTwmr8RDWssszW" alt="PD Club" className="w-full h-full object-cover" onError={(e) => e.target.src = 'https://via.placeholder.com/800x400?text=PD+CLUB+THAILAND'} />
+                   </div>
+                </div>
+                <div className="bg-gray-800/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+                  <div className="p-8">
+                    <h1 className="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-red-500 via-yellow-500 to-purple-500 bg-clip-text text-transparent uppercase tracking-wider">แบบฟอร์มสมัครสมาชิก</h1>
+                    <h2 className="text-xl font-bold text-center mb-8 text-white tracking-widest">PD CLUB THAILAND</h2>
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                      <div className="bg-gray-900/50 p-4 rounded-lg border border-gray-700 flex justify-between items-center"><label className="text-gray-400 font-semibold">รหัสสมาชิก (Member ID):</label><div className="text-2xl font-mono font-bold text-yellow-400">{formData.memberId}</div></div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">ชื่อเล่น <span className="text-red-500">*</span></label><input type="text" name="nickname" required value={formData.nickname} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none text-white" /></div>
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">ID LITMATCH <span className="text-red-500">*</span></label><input type="text" name="idLitmatch" required value={formData.idLitmatch} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none text-white" /></div>
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">ชื่อ LITMATCH <span className="text-red-500">*</span></label><input type="text" name="nameLitmatch" required value={formData.nameLitmatch} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 outline-none text-white" /></div>
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">ID LINE <span className="text-red-500">*</span></label><input type="text" name="idLine" required value={formData.idLine} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500 outline-none text-white" /></div>
+                        <div className="md:col-span-2"><label className="block text-sm font-medium text-gray-400 mb-1">เบอร์โทรศัพท์ <span className="text-red-500">*</span></label><input type="tel" name="phoneNumber" required value={formData.phoneNumber} onChange={handleChange} pattern="[0-9]{9,10}" className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none text-white" /></div>
+                      </div>
+                      <div className="bg-gray-800/50 p-4 rounded-lg border border-gray-700">
+                        <label className="block text-sm font-medium text-gray-400 mb-3">วัน/เดือน/ปีเกิด (พ.ศ.) <span className="text-red-500">*</span></label>
+                        <div className="grid grid-cols-3 gap-2 mb-3">
+                          <select name="dobDay" value={formData.dobDay} onChange={handleChange} className="bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white"><option value="">วัน</option>{days.map(d => <option key={d} value={d}>{d}</option>)}</select>
+                          <select name="dobMonth" value={formData.dobMonth} onChange={handleChange} className="bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white"><option value="">เดือน</option>{months.map(m => <option key={m.v} value={m.v}>{m.l}</option>)}</select>
+                          <select name="dobYear" value={formData.dobYear} onChange={handleChange} className="bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white"><option value="">ปี พ.ศ.</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+                        </div>
+                        <div className="flex items-center space-x-2"><span className="text-gray-400 text-sm">อายุ:</span><span className="text-yellow-400 font-bold">{formData.age}</span><span className="text-gray-400 text-sm">ปี</span></div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">เพศ <span className="text-red-500">*</span></label><select name="gender" required value={formData.gender} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 text-white"><option value="">-- กรุณาเลือก --</option>{["ผู้ชาย", "ผู้หญิง", "เกย์", "ทอม", "ดี้", "เลสเบี้ยน", "ทูเวย์", "สาวประเภทสอง", "อื่นๆ"].map(g => <option key={g} value={g}>{g}</option>)}</select></div>
+                        <div><label className="block text-sm font-medium text-gray-400 mb-1">สถานะ <span className="text-red-500">*</span></label><select name="status" required value={formData.status} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-pink-500 text-white"><option value="">-- กรุณาเลือก --</option><option value="โสด">โสด</option><option value="มีแฟนแล้ว">มีแฟนแล้ว</option></select></div>
+                      </div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-1">จังหวัด <span className="text-red-500">*</span></label><select name="province" required value={formData.province} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 text-white"><option value="">-- เลือกจังหวัด --</option>{PROVINCES.sort().map(p => <option key={p} value={p}>{p}</option>)}</select></div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-1">รสนิยมทางเพศ</label><div className="grid grid-cols-2 md:grid-cols-4 gap-3">{["รุก", "รับ", "โบต", "ไบร์ท"].map(pref => (<label key={pref} className="cursor-pointer"><input type="radio" name="preference" value={pref} checked={formData.preference === pref} onChange={handleChange} className="peer sr-only" /><div className="bg-gray-700 rounded-md py-2 text-center peer-checked:bg-purple-600 peer-checked:text-white transition hover:bg-gray-600 text-sm text-gray-300">{pref}</div></label>))}</div></div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-2">สามารถใส่โลโก้ของ PD นำหน้าชื่อได้หรือไม่ <span className="text-red-500">*</span></label><div className="flex space-x-6">{["ได้", "ไม่ได้"].map(opt => (<label key={opt} className="flex items-center space-x-2 cursor-pointer"><input type="radio" name="pdPrefix" value={opt} checked={formData.pdPrefix === opt} onChange={handleChange} required className={`form-radio h-5 w-5 ${opt === 'ได้' ? 'text-purple-600' : 'text-red-600'}`} /><span className="text-gray-300">{opt}</span></label>))}</div></div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-1">ความสามารถพิเศษ <span className="text-red-500">*</span></label><textarea name="talent" rows="2" required value={formData.talent} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 text-white" /></div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-1">เหตุผลที่อยากเข้าสังกัด PD CLUB THAILAND <span className="text-red-500">*</span></label><textarea name="reason" rows="3" required value={formData.reason} onChange={handleChange} className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 text-white" /></div>
+                      <div><label className="block text-sm font-medium text-gray-400 mb-2">แนบรูปภาพ (เห็นหน้าชัดเจน) <span className="text-red-500">*</span></label><div className="flex flex-col items-center justify-center w-full"><label className="flex flex-col items-center justify-center w-full h-48 border-2 border-gray-600 border-dashed rounded-lg cursor-pointer bg-gray-700 hover:bg-gray-600 transition">{previewUrl ? (<img src={previewUrl} alt="Preview" className="h-full object-contain p-2" />) : (<div className="flex flex-col items-center justify-center pt-5 pb-6"><Upload className="w-10 h-10 mb-3 text-gray-400" /><p className="mb-2 text-sm text-gray-400"><span className="font-semibold">คลิกเพื่ออัพโหลด</span></p><p className="text-xs text-gray-500">JPG หรือ PNG (ไม่เกิน 2MB)</p></div>)}<input type="file" className="hidden" accept=".jpg,.jpeg,.png" onChange={handleFileChange} /></label></div></div>
+                      <button type="submit" disabled={isSubmitting} className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold py-4 px-6 rounded-lg shadow-lg transform transition hover:scale-[1.02] active:scale-95 text-lg uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? (<span className="flex items-center justify-center gap-2"><RefreshCw className="animate-spin" /> กำลังส่งข้อมูล...</span>) : (<span>ส่งใบสมัคร</span>)}</button>
+                    </form>
+                  </div>
+                </div>
+                <div className="mt-8 text-center text-gray-500 text-sm pb-8">&copy; 2025 PD CLUB THAILAND. All rights reserved.</div>
+              </div>
+            </div>
+          );
+        };
+
+        const MemberDetailView = ({ member, onBack, onUpdate, onDelete, onRefresh, refreshing, isReadOnly, showToast }) => {
+          const [isEditing, setIsEditing] = useState(false);
+          const [formData, setFormData] = useState({ ...member });
+          const [showDeleteModal, setShowDeleteModal] = useState(false);
+          const [deletePass, setDeletePass] = useState('');
+          const [deleteError, setDeleteError] = useState(false);
+          const [isSaving, setIsSaving] = useState(false);
+
+          useEffect(() => { setFormData({ ...member }); }, [member]);
+
+          const handleImageError = (e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(member.nickname || 'PD')}&background=random&size=500`; };
+          const handleInputChange = (field, value) => { setFormData(prev => ({ ...prev, [field]: value })); };
+          const handleSave = async () => {
+            setIsSaving(true);
+            try {
+              await fetch(ADMIN_SCRIPT_URL, {
+                method: 'POST', mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'update', sheetName: ACTIVE_SHEET_NAME, data: formData })
+              });
+              onUpdate(formData); setIsEditing(false); showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+            } catch (error) { console.error("Save error:", error); showToast('เกิดข้อผิดพลาดในการบันทึก', 'error');
+            } finally { setIsSaving(false); }
+          };
+          const handleConfirmDelete = async () => {
+            if (deletePass === DELETE_PASSCODE) {
+              setIsSaving(true);
+              try {
+                if (ADMIN_SCRIPT_URL) {
+                  await fetch(ADMIN_SCRIPT_URL, {
+                    method: 'POST', mode: 'no-cors',
+                    body: JSON.stringify({ action: 'delete', sheetName: ACTIVE_SHEET_NAME, targetSheet: INACTIVE_SHEET_NAME, memberId: member.memberId })
+                  });
+                }
+                onDelete(member.id); setShowDeleteModal(false); showToast('ลบสมาชิกเรียบร้อยแล้ว', 'success');
+              } catch (e) { console.error(e); showToast('ไม่สามารถลบข้อมูลได้', 'error');
+              } finally { setIsSaving(false); }
+            } else { setDeleteError(true); setDeletePass(''); }
+          };
+
+          const commonItemProps = { isEditing, isReadOnly, onInputChange: handleInputChange };
+
+          return (
+            <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+              {showDeleteModal && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                  <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl animate-in zoom-in-95 duration-200">
+                    <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6"><KeyRound size={32} /></div>
+                    <h3 className="text-xl font-black text-center text-slate-900 mb-2">ยืนยันรหัสผ่านเพื่อลบ</h3>
+                    <p className="text-slate-500 text-sm text-center mb-6">ย้ายสมาชิกลงในรายชื่อพ้นสภาพ</p>
+                    <input type="password" className={`w-full bg-slate-50 border ${deleteError ? 'border-red-500' : 'border-slate-200'} rounded-2xl px-4 py-4 text-center text-2xl font-black mb-4 outline-none`} placeholder="••••" value={deletePass} autoFocus onChange={(e) => {setDeletePass(e.target.value); setDeleteError(false);}} />
+                    <div className="flex gap-3"><button onClick={() => setShowDeleteModal(false)} className="flex-1 bg-slate-100 py-4 rounded-2xl font-bold">ยกเลิก</button><button onClick={handleConfirmDelete} className="flex-1 bg-red-600 text-white py-4 rounded-2xl font-bold shadow-lg">ยืนยัน</button></div>
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <button onClick={onBack} className="flex items-center gap-2 text-slate-600 font-bold bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 transition-all hover:bg-slate-50"><ChevronLeft size={20} /> ย้อนกลับ</button>
+                <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
+                  {!isReadOnly && (
+                    <div className="flex gap-2 w-full">
+                      {isEditing ? (
+                        <>
+                          <button onClick={handleSave} disabled={isSaving} className="flex-1 bg-green-600 text-white px-6 py-2 rounded-full font-bold flex items-center justify-center gap-2 shadow-lg shadow-green-200 min-w-[120px]">{isSaving ? <RefreshCw className="animate-spin" size={18} /> : <Save size={18} />} {isSaving ? 'บันทึกอยู่...' : 'บันทึก'}</button>
+                          <button onClick={() => setIsEditing(false)} className="flex-1 bg-white border border-slate-300 px-6 py-2 rounded-full font-bold">ยกเลิก</button>
+                        </>
+                      ) : (
+                        <>
+                          <button onClick={() => setIsEditing(true)} className="flex-1 bg-blue-600 text-white px-6 py-2 rounded-full font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-200 min-w-[120px]"><Edit size={18} /> แก้ไขข้อมูล</button>
+                          <button onClick={() => setShowDeleteModal(true)} className="bg-red-50 text-red-600 border border-red-100 px-4 py-2 rounded-full font-bold transition-all hover:bg-red-100"><Trash2 size={18} /></button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className={`bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 relative ${isReadOnly ? 'grayscale-[0.3]' : ''}`}>
+                <div className="flex flex-col lg:flex-row">
+                  <div className="lg:w-[380px] xl:w-[420px] bg-slate-900 shrink-0 overflow-hidden relative">
+                    <div className="aspect-[3/4] w-full h-full">{formData.imageUrl ? <img src={processImageUrl(formData.imageUrl)} alt={formData.nickname} className="w-full h-full object-cover object-top" onError={handleImageError} /> : <div className="w-full h-full flex flex-col items-center justify-center text-slate-600 bg-slate-100"><ImageIcon size={80} className="mb-4 opacity-10" /><span className="font-bold text-xs uppercase opacity-40">ไม่มีรูปภาพโปรไฟล์</span></div>}</div>
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent p-8"><div className="flex items-center gap-2 text-blue-400 font-black text-sm mb-1 uppercase tracking-widest"><Fingerprint size={16} /> MEMBER ID: {formData.memberId || 'N/A'}</div><h2 className="text-4xl font-black text-white tracking-tighter truncate">{formData.nickname}</h2></div>
+                  </div>
+                  <div className="flex-1 p-8 lg:p-12 bg-white">
+                     <div className="mb-8 flex items-center justify-between"><span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${isReadOnly ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'} inline-flex items-center gap-2`}><ShieldCheck size={14} /> {isReadOnly ? 'พ้นสภาพสมาชิก' : 'สมาชิกทีมงานหลัก'}</span></div>
+                    <div className="space-y-8">
+                      <section><h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 border-l-4 border-blue-500 pl-3"> ข้อมูลส่วนตัว</h3><div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"><DetailItem label="วันที่เริ่มงาน" value={formData.regDate} icon={Calendar} fieldName="regDate" {...commonItemProps} /><DetailItem label="ชื่อเล่น" value={formData.nickname} icon={User} fieldName="nickname" {...commonItemProps} /><DetailItem label="อายุ" value={formData.age} icon={Activity} fieldName="age" {...commonItemProps} /><DetailItem label="เพศ" value={formData.gender} icon={Users} fieldName="gender" {...commonItemProps} /><DetailItem label="วันเกิด" value={formData.birthday} icon={Calendar} fieldName="birthday" {...commonItemProps} /><DetailItem label="รสนิยม" value={formData.orientation} icon={Heart} fieldName="orientation" {...commonItemProps} /></div></section>
+                      <section><h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 border-l-4 border-blue-500 pl-3"> การติดต่อ</h3><div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"><DetailItem label="เบอร์โทรศัพท์" value={formData.phone} icon={Phone} fieldName="phone" {...commonItemProps} /><DetailItem label="จังหวัด" value={formData.province} icon={MapPin} fieldName="province" {...commonItemProps} /><DetailItem label="ID Line" value={formData.lineId} icon={MessageSquare} fieldName="lineId" {...commonItemProps} /><DetailItem label="ID Litmatch" value={formData.litmatchId} icon={Sparkles} fieldName="litmatchId" {...commonItemProps} /><DetailItem label="ชื่อใน Litmatch" value={formData.litmatchName} icon={Sparkles} fieldName="litmatchName" {...commonItemProps} /></div></section>
+                      <section><h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 border-l-4 border-blue-500 pl-3"> ข้อมูลเพิ่มเติม</h3><div className="grid grid-cols-1 gap-4"><DetailItem label="ความสามารถพิเศษ" value={formData.specialSkill} icon={Star} fieldName="specialSkill" fullWidth {...commonItemProps} /><DetailItem label="เหตุผลที่เข้าร่วม" value={formData.reason} icon={Info} fieldName="reason" fullWidth {...commonItemProps} /><DetailItem label="ที่อยู่รูปภาพ" value={formData.imageUrl} icon={ImageIcon} fieldName="imageUrl" fullWidth {...commonItemProps} /></div></section>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const Dashboard = ({ currentUser, onLogout, showToast }) => {
+          const [activeTab, setActiveTab] = useState('active'); 
+          const [members, setMembers] = useState([]);
+          const [inactiveMembers, setInactiveMembers] = useState([]);
+          const [loading, setLoading] = useState(true);
+          const [refreshing, setRefreshing] = useState(false);
+          const [searchTerm, setSearchTerm] = useState('');
+          const [selectedMember, setSelectedMember] = useState(null);
+          const [fetchError, setFetchError] = useState(null);
+          const [debugInfo, setDebugInfo] = useState(null);
+
+          const mapRowsToMembers = useCallback((rows, status) => {
+             if (!rows || rows.length < 2) return [];
+             const dataRows = rows.slice(1);
+             return dataRows.map((cols, index) => {
+                 if (cols.length < 3) return null;
+                 return {
+                    id: `id-${cols[1]}-${index}`,
+                    regDate: cols[0], memberId: cols[1], nickname: cols[2], litmatchId: cols[3], litmatchName: cols[4],
+                    lineId: cols[5], phone: cols[6], birthday: cols[7], age: cols[8], gender: cols[9],
+                    province: cols[11], orientation: cols[12], specialSkill: cols[14], reason: cols[15],
+                    imageUrl: cols[16], status: status
+                 };
+             }).filter(item => item !== null && item.memberId);
+          }, []);
+
+          const fetchData = useCallback(async (isRefresh = false) => {
+            if (isRefresh) setRefreshing(true); else setLoading(true);
+            setFetchError(null); setDebugInfo(null);
+            try {
+              const activeUrl = getCsvUrl(ACTIVE_SHEET_NAME) + `&_=${Date.now()}`;
+              const activeRes = await fetch(activeUrl, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' });
+              const activeText = await activeRes.text();
+              if (!activeRes.ok) throw new Error(`Server returned ${activeRes.status}: ${activeRes.statusText}`);
+              if (activeText.trim().startsWith('<!DOCTYPE html>')) { throw new Error("Access Denied: ได้รับหน้า Login แทนไฟล์ CSV"); }
+              const activeRows = parseCSV(activeText);
+              setDebugInfo(prev => ({ ...prev, activeRawLength: activeText.length, activeRowCount: activeRows.length }));
+              setMembers(mapRowsToMembers(activeRows, 'Active'));
+
+              try {
+                const inactiveUrl = getCsvUrl(INACTIVE_SHEET_NAME) + `&_=${Date.now()}`;
+                const inactiveRes = await fetch(inactiveUrl, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' });
+                if (inactiveRes.ok) {
+                  const inactiveText = await inactiveRes.text();
+                  if (!inactiveText.trim().startsWith('<!DOCTYPE html>')) {
+                      const inactiveRows = parseCSV(inactiveText);
+                      setInactiveMembers(mapRowsToMembers(inactiveRows, 'Inactive'));
+                  }
+                }
+              } catch (e) { console.warn("Inactive sheet warning:", e); }
+            } catch (error) { console.error("Fetch error:", error); setFetchError(`เกิดข้อผิดพลาด: ${error.message}`);
+            } finally { setLoading(false); setRefreshing(false); }
+          }, [mapRowsToMembers]);
+
+          useEffect(() => { fetchData(); }, [fetchData]);
+          const handleUpdate = (updatedData) => { setMembers(prev => prev.map(m => m.id === updatedData.id ? updatedData : m)); setSelectedMember(updatedData); };
+          const handleMoveToInactive = (id) => { setMembers(prev => prev.filter(m => m.id !== id)); setSelectedMember(null); fetchData(true); };
+
+          const renderContent = () => {
+            if (activeTab === 'register') return <RegistrationView showToast={showToast} />;
+            if (selectedMember) return <MemberDetailView member={selectedMember} onBack={() => setSelectedMember(null)} onUpdate={handleUpdate} onDelete={handleMoveToInactive} onRefresh={() => fetchData(true)} refreshing={refreshing} isReadOnly={activeTab === 'inactive'} showToast={showToast} />;
+            
+            const currentList = activeTab === 'active' ? members : inactiveMembers;
+            const filteredMembers = currentList.filter(m => (m.nickname || '').toLowerCase().includes(searchTerm.toLowerCase()) || (m.memberId || '').toLowerCase().includes(searchTerm.toLowerCase()));
+
+            return (
+              <>
+                <div className="mb-10 relative w-full max-w-lg"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} /><input type="text" placeholder="ค้นหาชื่อเล่น หรือ รหัสพนักงาน..." className="w-full pl-12 pr-6 py-4 rounded-2xl border border-slate-200 bg-white outline-none shadow-md focus:ring-2 focus:ring-blue-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div>
+                {loading ? (
+                   <div className="flex flex-col items-center justify-center py-32 space-y-4"><div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div><p className="text-slate-900 font-black">กำลังเชื่อมต่อฐานข้อมูล...</p></div>
+                ) : fetchError ? (
+                   <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center"><WifiOff size={64} className="text-red-400 mb-2" /><p className="text-red-500 font-bold text-lg">{fetchError}</p><button onClick={() => fetchData(true)} className="px-6 py-2 bg-blue-600 text-white rounded-full font-bold shadow-lg hover:bg-blue-700 transition-all mt-4">ลองใหม่อีกครั้ง</button></div>
+                ) : (
+                  <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
+                    {filteredMembers.map(member => (<MemberCard key={member.id} member={member} isInactive={activeTab === 'inactive'} onViewDetails={(m) => setSelectedMember(m)} />))}
+                  </div>
+                  {filteredMembers.length === 0 && (
+                      <div className="col-span-full py-32 flex flex-col items-center justify-center text-slate-300"><Search size={64} className="mb-4 opacity-20" /><p className="font-black text-xl text-slate-400">ไม่พบข้อมูลสมาชิก</p></div>
+                  )}
+                  </>
+                )}
+              </>
+            );
+          };
+
+          return (
+            <div className="flex h-screen bg-slate-50">
+              <div className="w-72 bg-slate-900 text-white flex flex-col shadow-2xl shrink-0 z-20">
+                <div className="p-8 flex items-center gap-4 bg-slate-950"><div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center font-black text-xl">PD</div><span className="text-2xl font-black tracking-tighter">PD CLUB</span></div>
+                <nav className="flex-1 pt-8 px-4 space-y-2">
+                  <button onClick={() => {setActiveTab('active'); setSelectedMember(null);}} className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-bold transition-all ${activeTab === 'active' ? 'bg-blue-600 shadow-lg' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}><Users size={22} /> สมาชิกในทีมงาน</button>
+                  <button onClick={() => {setActiveTab('register'); setSelectedMember(null);}} className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-bold transition-all ${activeTab === 'register' ? 'bg-purple-600 shadow-lg' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}><UserPlus size={22} /> สมัครสมาชิก</button>
+                  <button onClick={() => {setActiveTab('inactive'); setSelectedMember(null);}} className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl font-bold transition-all ${activeTab === 'inactive' ? 'bg-red-600 shadow-lg' : 'text-slate-500 hover:text-white hover:bg-white/5'}`}><UserMinus size={22} /> พ้นสภาพสมาชิก</button>
+                </nav>
+                <div className="p-6 bg-slate-950 mt-auto border-t border-white/5">
+                   <div className="flex items-center gap-3 mb-6 px-2"><div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xs">AD</div><div className="flex flex-col"><span className="text-xs font-bold text-white">{currentUser.name}</span><span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{currentUser.role}</span></div></div>
+                  <button onClick={onLogout} className="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-red-600 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"><LogOut size={16} /> ออกจากระบบ</button>
+                </div>
+              </div>
+              <div className="flex-1 flex flex-col overflow-hidden">
+                <header className="bg-white px-10 py-6 flex items-center justify-between border-b border-slate-100 shadow-sm z-10">
+                  <div><h2 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">{activeTab === 'active' ? 'Team Members' : activeTab === 'inactive' ? 'Archive' : 'New Registration'}</h2><p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{activeTab === 'active' ? `${members.length} สมาชิกปัจจุบัน` : activeTab === 'inactive' ? `${inactiveMembers.length} รายชื่อพ้นสภาพ` : 'แบบฟอร์มรับสมัครสมาชิกใหม่'}</p></div>
+                  {!selectedMember && activeTab !== 'register' && (<button onClick={() => fetchData(true)} disabled={refreshing} className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold border border-slate-200 hover:bg-slate-50 transition-all"><RefreshCw size={18} className={refreshing ? 'animate-spin text-blue-500' : ''} />{refreshing ? 'กำลังโหลด...' : 'อัปเดตข้อมูล'}</button>)}
+                </header>
+                <div className={`flex-1 overflow-auto ${activeTab === 'register' ? '' : 'p-10'}`}>{renderContent()}</div>
+              </div>
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [isLoggedIn, setIsLoggedIn] = useState(false);
+          const [currentUser, setCurrentUser] = useState(null);
+          const [toast, setToast] = useState(null); 
+          const showToast = useCallback((message, type = 'success') => { setToast({ message, type }); }, []);
+          const handleLogin = (user) => { setCurrentUser(user); setIsLoggedIn(true); };
+          const handleLogout = () => { setIsLoggedIn(false); setCurrentUser(null); };
+
+          return (
+            <>
+                {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+                {!isLoggedIn ? (<LoginPage onLogin={handleLogin} />) : (<Dashboard currentUser={currentUser} onLogout={handleLogout} showToast={showToast} />)}
+            </>
+          );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
